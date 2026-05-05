@@ -100,6 +100,7 @@ export default function DoctorHistory() {
               selected={selectedIds.includes(handover.id)}
               onSelect={handleSelect}
               onArchive={handleArchive}
+              doctorView
             />
           ))}
         </div>

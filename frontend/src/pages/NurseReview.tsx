@@ -23,6 +23,7 @@ export default function NurseReview() {
   const [sbar, setSbar] = useState<SBARResult>(emptySBAR);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
 
   useEffect(() => {
     const saved = sessionStorage.getItem("silent-handover-draft");
@@ -31,11 +32,12 @@ export default function NurseReview() {
       const parsed = JSON.parse(saved) as DraftData;
       setDraft(parsed);
       setSbar(parsed.sbar);
+      setSent(false);
     }
   }, []);
 
   async function handleApproveAndSend() {
-    if (!draft) return;
+    if (!draft || loading || sent) return;
 
     try {
       setLoading(true);
@@ -45,14 +47,22 @@ export default function NurseReview() {
         patientCode: draft.patientCode,
         language: draft.language,
         rawTranscript: draft.transcript,
+
         situation: sbar.situation,
         background: sbar.background,
         assessment: sbar.assessment,
         recommendation: sbar.recommendation,
-        redFlags: sbar.redFlags
+        redFlags: sbar.redFlags,
+
+        situationDe: sbar.situationDe,
+        backgroundDe: sbar.backgroundDe,
+        assessmentDe: sbar.assessmentDe,
+        recommendationDe: sbar.recommendationDe,
+        redFlagsDe: sbar.redFlagsDe
       });
 
       sessionStorage.removeItem("silent-handover-draft");
+      setSent(true);
       setMessage("Handover sent successfully.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Failed to send handover.");
@@ -112,17 +122,21 @@ export default function NurseReview() {
 
       <div className="approve-panel">
         <div>
-          <strong>Ready to send?</strong>
-          <p>This will publish the verified SBAR to the doctor dashboard.</p>
+          <strong>{sent ? "Handover sent" : "Ready to send?"}</strong>
+          <p>
+            {sent
+              ? "This verified SBAR has already been published to the doctor dashboard."
+              : "This will publish the verified SBAR to the doctor dashboard."}
+          </p>
         </div>
 
         <button
           className="primary-button generate-button"
           type="button"
-          disabled={loading}
+          disabled={loading || sent}
           onClick={handleApproveAndSend}
         >
-          Approve & Send
+          {sent ? "Sent ✓" : loading ? "Sending..." : "Approve & Send"}
         </button>
       </div>
 

@@ -19,6 +19,12 @@ export interface SBARResult {
   assessment: string;
   recommendation: string;
   redFlags: string[];
+
+  situationDe?: string;
+  backgroundDe?: string;
+  assessmentDe?: string;
+  recommendationDe?: string;
+  redFlagsDe?: string[];
 }
 
 export async function generateSBAR(transcript: string): Promise<SBARResult> {
@@ -28,7 +34,6 @@ export async function generateSBAR(transcript: string): Promise<SBARResult> {
 
   const client = getClient();
 
-  // ✅ If no API key → fallback mode
   if (!client) {
     return generateFallbackSBAR(transcript);
   }
@@ -40,21 +45,33 @@ export async function generateSBAR(transcript: string): Promise<SBARResult> {
       {
         role: "system",
         content:
-          "You convert emergency intake transcripts into SBAR handover summaries. Do not diagnose. Do not invent facts. Return only valid JSON."
+          "You convert emergency intake transcripts into SBAR handover summaries. Do not diagnose. Do not invent facts. Return only valid JSON. Include both English and German versions."
       },
       {
         role: "user",
         content: `
-Create an SBAR summary from this chest-pain intake transcript.
+Create an SBAR summary from this emergency intake transcript.
 
-Return JSON only with:
+Return JSON only with exactly this shape:
 {
   "situation": "",
   "background": "",
   "assessment": "",
   "recommendation": "",
-  "redFlags": []
+  "redFlags": [],
+
+  "situationDe": "",
+  "backgroundDe": "",
+  "assessmentDe": "",
+  "recommendationDe": "",
+  "redFlagsDe": []
 }
+
+Rules:
+- English fields must be in English.
+- German fields must be in German.
+- Do not invent facts.
+- Keep it concise and clinically useful.
 
 Transcript:
 ${transcript}
@@ -71,7 +88,7 @@ ${transcript}
 
   try {
     return JSON.parse(content) as SBARResult;
-  } catch (err) {
+  } catch {
     console.error("Failed to parse AI response:", content);
     throw new Error("Invalid AI response format");
   }
@@ -85,6 +102,14 @@ function generateFallbackSBAR(transcript: string): SBARResult {
       "High-acuity chest pain presentation. Nurse review required before doctor notification.",
     recommendation:
       "Urgent clinical review recommended. Confirm onset, severity, radiation, breathing difficulty, and vital signs.",
-    redFlags: ["chest pain", "possible cardiac symptoms", "language barrier"]
+    redFlags: ["chest pain", "possible cardiac symptoms", "language barrier"],
+
+    situationDe: "Patient berichtet während der Notaufnahme über Brustschmerzen.",
+    backgroundDe: transcript.slice(0, 300),
+    assessmentDe:
+      "Hochakute Vorstellung mit Brustschmerzen. Überprüfung durch Pflegekraft vor ärztlicher Benachrichtigung erforderlich.",
+    recommendationDe:
+      "Dringende klinische Beurteilung empfohlen. Beginn, Stärke, Ausstrahlung, Atembeschwerden und Vitalzeichen bestätigen.",
+    redFlagsDe: ["Brustschmerzen", "mögliche kardiale Symptome", "Sprachbarriere"]
   };
 }

@@ -28,12 +28,17 @@ export default function DoctorDashboard() {
       setHandovers((current) =>
         current.map((handover) => (handover.id === id ? updated : handover))
       );
+
+      setMessage("Handover acknowledged.");
     } catch {
       setMessage("Failed to acknowledge handover.");
     }
   }
 
-  const acknowledgedCount = handovers.filter((handover) => handover.acknowledged).length;
+  const acknowledgedCount = handovers.filter(
+    (handover) => handover.status === "acknowledged"
+  ).length;
+
   const pendingCount = handovers.length - acknowledgedCount;
 
   return (
@@ -77,6 +82,7 @@ export default function DoctorDashboard() {
               key={handover.id}
               handover={handover}
               onAcknowledge={handleAcknowledge}
+              doctorView
             />
           ))}
         </div>

@@ -5,19 +5,39 @@ interface HandoverRow {
   id: number;
   patient_code: string;
   language: string;
+
   raw_transcript: string;
   translated_transcript?: string;
+
   situation: string;
   background: string;
   assessment: string;
   recommendation: string;
   red_flags: string;
+
+  situation_de?: string;
+  background_de?: string;
+  assessment_de?: string;
+  recommendation_de?: string;
+  red_flags_de?: string;
+
   status: string;
+
   is_archived_for_nurse: number;
   is_archived_for_doctor: number;
+
   created_at: string;
   approved_at?: string;
+  sent_at?: string;
   acknowledged_at?: string;
+}
+
+function parseJsonArray(value?: string): string[] {
+  try {
+    return JSON.parse(value || "[]");
+  } catch {
+    return [];
+  }
 }
 
 function mapRow(row: HandoverRow): Handover {
@@ -25,18 +45,30 @@ function mapRow(row: HandoverRow): Handover {
     id: row.id,
     patientCode: row.patient_code,
     language: row.language,
+
     rawTranscript: row.raw_transcript,
     translatedTranscript: row.translated_transcript,
+
     situation: row.situation,
     background: row.background,
     assessment: row.assessment,
     recommendation: row.recommendation,
-    redFlags: JSON.parse(row.red_flags || "[]"),
+    redFlags: parseJsonArray(row.red_flags),
+
+    situationDe: row.situation_de,
+    backgroundDe: row.background_de,
+    assessmentDe: row.assessment_de,
+    recommendationDe: row.recommendation_de,
+    redFlagsDe: parseJsonArray(row.red_flags_de),
+
     status: row.status as Handover["status"],
+
     isArchivedForNurse: Boolean(row.is_archived_for_nurse),
     isArchivedForDoctor: Boolean(row.is_archived_for_doctor),
+
     createdAt: row.created_at,
     approvedAt: row.approved_at,
+    sentAt: row.sent_at,
     acknowledgedAt: row.acknowledged_at
   };
 }
@@ -49,26 +81,42 @@ export async function createHandover(input: CreateHandoverInput): Promise<Handov
       language,
       raw_transcript,
       translated_transcript,
+
       situation,
       background,
       assessment,
       recommendation,
       red_flags,
+
+      situation_de,
+      background_de,
+      assessment_de,
+      recommendation_de,
+      red_flags_de,
+
       status,
-      approved_at
+      approved_at,
+      sent_at
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'sent', CURRENT_TIMESTAMP)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'sent', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     `,
     [
       input.patientCode,
       input.language,
       input.rawTranscript,
       input.translatedTranscript || null,
+
       input.situation,
       input.background,
       input.assessment,
       input.recommendation,
-      JSON.stringify(input.redFlags || [])
+      JSON.stringify(input.redFlags || []),
+
+      input.situationDe || null,
+      input.backgroundDe || null,
+      input.assessmentDe || null,
+      input.recommendationDe || null,
+      JSON.stringify(input.redFlagsDe || [])
     ]
   );
 
